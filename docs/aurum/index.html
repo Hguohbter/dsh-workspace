@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>AURUM · 私人财富</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+  :root{
+    --bg:#0A0A0B;
+    --panel:#0C0C0D;
+    --line:rgba(255,255,255,.065);
+    --line-2:rgba(255,255,255,.14);
+    --text:#EDEAE4;
+    --muted:#77736E;
+    --gold:#C9A96A;
+    --sans:"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    --serif:"Cormorant Garamond","Songti SC",Georgia,"Times New Roman",serif;
+  }
+
+  html,body{height:100%}
+
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+    overflow:hidden;
+    transition:overflow 0s;
+  }
+  body.scroll{overflow-y:auto}
+
+  /* 背景极淡光晕 */
+  body::before{
+    content:"";
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(900px 520px at 50% -12%, rgba(201,169,106,.075), transparent 70%),
+      radial-gradient(700px 500px at 105% 105%, rgba(201,169,106,.035), transparent 70%);
+  }
+
+  ::-webkit-scrollbar{width:8px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:#222;border-radius:0}
+
+  /* ============ 登录 ============ */
+  .login{
+    position:fixed;inset:0;z-index:20;
+    display:grid;place-items:center;
+    padding:24px;
+    transition:opacity .45s ease, visibility .45s;
+  }
+  .login.hidden{opacity:0;visibility:hidden;pointer-events:none}
+
+  .login-card{
+    width:min(420px,100%);
+    padding:52px 46px 42px;
+    background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.006));
+    border:1px solid var(--line);
+    border-radius:2px;
+    backdrop-filter:blur(6px);
+    animation:rise .95s cubic-bezier(.2,.75,.2,1) both;
+  }
+
+  .brand{display:flex;flex-direction:column;align-items:center;text-align:center}
+  .mark{width:26px;height:26px;color:var(--gold);opacity:.9}
+  .brand h1{
+    font-family:var(--serif);
+    font-size:27px;font-weight:400;
+    letter-spacing:.44em;text-indent:.44em;
+    margin-top:20px;
+  }
+  .brand p{
+    margin-top:12px;
+    font-size:10px;letter-spacing:.28em;text-indent:.28em;
+    text-transform:uppercase;color:var(--muted);
+  }
+
+  .rule{height:1px;background:var(--line);margin:34px 0 4px}
+
+  .field{margin-top:26px}
+  .field label{
+    display:block;
+    font-size:9.5px;letter-spacing:.24em;text-transform:uppercase;
+    color:var(--muted);margin-bottom:11px;
+  }
+  .field input{
+    width:100%;
+    background:none;border:none;
+    border-bottom:1px solid var(--line-2);
+    padding:6px 0 12px;
+    color:var(--text);
+    font-family:var(--sans);font-size:15px;letter-spacing:.02em;
+    outline:none;
+    transition:border-color .35s ease;
+  }
+  .field input:focus{border-color:var(--gold)}
+  .field input::placeholder{color:#454240}
+
+  .btn-submit{
+    width:100%;margin-top:38px;padding:16px;
+    background:var(--text);color:#0A0A0B;border:none;border-radius:1px;
+    font-family:var(--sans);font-size:11px;font-weight:500;
+    letter-spacing:.3em;text-indent:.3em;text-transform:uppercase;
+    cursor:pointer;
+    transition:background .35s ease, transform .15s ease;
+  }
+  .btn-submit:hover{background:var(--gold)}
+  .btn-submit:active{transform:scale(.99)}
+
+  .hint{
+    margin-top:24px;text-align:center;
+    font-size:10px;letter-spacing:.14em;color:#4C4844;
+  }
+
+  /* ============ 面板 ============ */
+  .dash{
+    position:relative;z-index:1;
+    max-width:1120px;margin:0 auto;
+    padding:0 34px 100px;
+    opacity:0;visibility:hidden;
+    transition:opacity .6s ease .28s, visibility .6s;
+  }
+  .dash.visible{opacity:1;visibility:visible}
+
+  .nav{display:flex;align-items:center;justify-content:space-between;padding-top:34px}
+  .nav-left{display:flex;align-items:center;gap:13px}
+  .nav-left .mark{width:19px;height:19px}
+  .nav-name{font-family:var(--serif);font-size:14px;letter-spacing:.34em;text-transform:uppercase}
+  .nav-right{display:flex;align-items:center;gap:22px}
+  .avatar{
+    width:30px;height:30px;border-radius:50%;
+    border:1px solid var(--line-2);
+    display:grid;place-items:center;
+    font-size:10.5px;letter-spacing:.04em;color:var(--muted);
+  }
+  .logout{
+    background:none;border:none;cursor:pointer;
+    font-family:var(--sans);font-size:10.5px;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--muted);
+    transition:color .3s;
+  }
+  .logout:hover{color:var(--text)}
+
+  /* Hero */
+  .hero{padding:84px 0 46px;border-bottom:1px solid var(--line)}
+  .hero-label{
+    font-size:10px;letter-spacing:.32em;text-transform:uppercase;
+    color:var(--muted);
+  }
+  .net{display:flex;align-items:baseline;gap:12px;margin-top:18px}
+  .net .cur{
+    font-family:var(--serif);font-size:clamp(22px,3.6vw,34px);
+    color:var(--gold);opacity:.85;line-height:1;
+  }
+  .net .amt{
+    font-family:var(--serif);
+    font-size:clamp(42px,7.4vw,84px);
+    font-weight:300;line-height:.94;
+    letter-spacing:-.005em;
+    font-variant-numeric:tabular-nums;
+  }
+  .hero-meta{
+    margin-top:22px;
+    font-size:10.5px;letter-spacing:.14em;color:#57534F;
+  }
+
+  /* 配置条 */
+  .alloc{margin-top:40px}
+  .alloc-head{
+    display:flex;justify-content:space-between;align-items:baseline;
+    font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;
+    color:var(--muted);margin-bottom:14px;
+  }
+  .alloc-bar{display:flex;height:3px;gap:2px}
+  .alloc-bar span{height:100%;display:block}
+  .alloc-legend{
+    display:flex;flex-wrap:wrap;gap:10px 30px;margin-top:18px;
+  }
+  .lg{
+    display:flex;align-items:center;
+    font-size:11px;letter-spacing:.06em;color:#96918B;
+  }
+  .lg i{
+    width:5px;height:5px;border-radius:50%;
+    display:inline-block;margin-right:9px;
+  }
+  .lg b{font-weight:400;color:#CFCAC3;margin-left:9px;font-variant-numeric:tabular-nums}
+
+  /* 卡片网格 */
+  .grid{
+    display:grid;grid-template-columns:repeat(2,1fr);
+    gap:1px;background:var(--line);
+    border:1px solid var(--line);
+    margin-top:52px;
+  }
+
+  .card{
+    background:var(--panel);
+    padding:34px 32px 14px;
+    opacity:0;transform:translateY(14px);
+    transition:background .45s ease;
+  }
+  .dash.visible .card{animation:rise .85s cubic-bezier(.2,.75,.2,1) forwards}
+  .dash.visible .card:nth-child(1){animation-delay:.42s}
+  .dash.visible .card:nth-child(2){animation-delay:.52s}
+  .dash.visible .card:nth-child(3){animation-delay:.62s}
+  .dash.visible .card:nth-child(4){animation-delay:.72s}
+  .card:hover{background:#0F0F11}
+
+  .card-head{
+    display:flex;justify-content:space-between;align-items:baseline;
+    padding-bottom:18px;margin-bottom:4px;
+    border-bottom:1px solid var(--line);
+  }
+  .card-title{
+    font-size:11px;font-weight:400;
+    letter-spacing:.26em;text-indent:.26em;text-transform:uppercase;
+    color:var(--text);
+  }
+  .card-sum{
+    font-size:11.5px;color:var(--muted);
+    font-variant-numeric:tabular-nums;letter-spacing:.02em;
+  }
+
+  .items{list-style:none}
+  .item{
+    display:flex;justify-content:space-between;align-items:center;gap:16px;
+    padding:17px 0;
+    border-bottom:1px solid rgba(255,255,255,.04);
+  }
+  .item:last-child{border-bottom:none}
+  .item-name{font-size:13.5px;letter-spacing:.015em;color:#E6E2DB}
+  .item-meta{
+    font-size:10.5px;letter-spacing:.09em;color:#6B6762;margin-top:6px;
+  }
+  .item-val{
+    font-size:13.5px;letter-spacing:.01em;color:#CFCAC3;
+    font-variant-numeric:tabular-nums;white-space:nowrap;
+  }
+  .item-val::before{content:"¥";font-size:11px;opacity:.45;margin-right:3px}
+
+  .foot{
+    margin-top:44px;
+    font-size:10px;letter-spacing:.16em;color:#3E3B38;
+    text-align:center;
+  }
+
+  @keyframes rise{
+    from{opacity:0;transform:translateY(16px)}
+    to{opacity:1;transform:none}
+  }
+
+  @media (max-width:820px){
+    .grid{grid-template-columns:1fr}
+    .dash{padding:0 22px 70px}
+    .hero{padding:60px 0 38px}
+    .card{padding:28px 22px 10px}
+    .login-card{padding:44px 30px 34px}
+    .nav-right{gap:16px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ 登录 ============ -->
+<div class="login" id="login">
+  <div class="login-card">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round">
+        <path d="M12 2.4 21.6 12 12 21.6 2.4 12Z"/>
+        <path d="M12 7.4 16.6 12 12 16.6 7.4 12Z" opacity=".45"/>
+      </svg>
+      <h1>AURUM</h1>
+      <p>Private Wealth</p>
+    </div>
+
+    <div class="rule"></div>
+
+    <form id="loginForm" autocomplete="off">
+      <div class="field">
+        <label for="account">账户编号</label>
+        <input id="account" type="text" placeholder="AU-0000-0000" />
+      </div>
+      <div class="field">
+        <label for="password">访问密钥</label>
+        <input id="password" type="password" placeholder="••••••••••" />
+      </div>
+      <button class="btn-submit" type="submit" id="loginBtn">进入</button>
+    </form>
+
+    <p class="hint">演示环境 · 任意凭证均可登录</p>
+  </div>
+</div>
+
+<!-- ============ 资产面板 ============ -->
+<main class="dash" id="dash">
+
+  <nav class="nav">
+    <div class="nav-left">
+      <svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round">
+        <path d="M12 2.4 21.6 12 12 21.6 2.4 12Z"/>
+        <path d="M12 7.4 16.6 12 12 16.6 7.4 12Z" opacity=".45"/>
+      </svg>
+      <span class="nav-name">Aurum</span>
+    </div>
+    <div class="nav-right">
+      <div class="avatar">Z</div>
+      <button class="logout" id="logout">退出</button>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <p class="hero-label">总净资产</p>
+    <div class="net">
+      <span class="cur">¥</span>
+      <span class="amt" data-value="1421290000">0</span>
+    </div>
+    <p class="hero-meta">数据截至 2026 年 12 月 4 日 09:30 · 币种 CNY</p>
+
+    <div class="alloc">
+      <div class="alloc-head">
+        <span>资产配置</span>
+        <span>Allocation</span>
+      </div>
+      <div class="alloc-bar">
+        <span style="width:18.7%;background:#DCC08A"></span>
+        <span style="width:8.6%;background:#C9A96A"></span>
+        <span style="width:30.2%;background:#9B8A67"></span>
+        <span style="width:42.5%;background:#6B655A"></span>
+      </div>
+      <div class="alloc-legend">
+        <span class="lg"><i style="background:#DCC08A"></i>现金与存款<b>18.7%</b></span>
+        <span class="lg"><i style="background:#C9A96A"></i>数字资产<b>8.6%</b></span>
+        <span class="lg"><i style="background:#9B8A67"></i>不动产<b>30.2%</b></span>
+        <span class="lg"><i style="background:#6B655A"></i>交通工具<b>42.5%</b></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid">
+
+    <!-- 现金与存款 -->
+    <article class="card">
+      <div class="card-head">
+        <h2 class="card-title">现金与存款</h2>
+        <span class="card-sum">¥265,950,000</span>
+      </div>
+      <ul class="items">
+        <li class="item">
+          <div>
+            <p class="item-name">瑞士银行 UBS</p>
+            <p class="item-meta">苏黎世 · 账户 ••4821</p>
+          </div>
+          <p class="item-val" data-value="128450000">0</p>
+        </li>
+        <li class="item">
+          <div>
+            <p class="item-name">汇丰银行 HSBC</p>
+            <p class="item-meta">香港 · 账户 ••9130</p>
+          </div>
+          <p class="item-val" data-value="96200000">0</p>
+        </li>
+        <li class="item">
+          <div>
+            <p class="item-name">招商银行 私人银行</p>
+            <p class="item-meta">上海 · 账户 ••6677</p>
+          </div>
+          <p class="item-val" data-value="41300000">0</p>
+        </li>
+      </ul>
+    </article>
+
+    <!-- 数字资产 -->
+    <article class="card">
+      <div class="card-head">
+        <h2 class="card-title">数字资产</h2>
+        <span class="card-sum">¥122,840,000</span>
+      </div>
+      <ul class="items">
+        <li class="item">
+          <div>
+            <p class="item-name">Bitcoin</p>
+            <p class="item-meta">持仓 128.60 BTC · 冷钱包</p>
+          </div>
+          <p class="item-val" data-value="62140000">0</p>
+        </li>
+        <li class="item">
+          <div>
+            <p class="item-name">Ethereum</p>
+            <p class="item-meta">持仓 2,450 ETH · 冷钱包</p>
+          </div>
+          <p class="item-val" data-value="48700000">0</p>
+        </li>
+        <li class="item">
+          <div>
+            <p class="item-name">USD Coin</p>
+            <p class="item-meta">稳定币储备 · 托管</p>
+          </div>
+          <p class="item-val" data-value="12000000">0</p>
+        </li>
+      </ul>
+    </article>
+
+    <!-- 不动产 -->
+    <article class="card">
+      <div class="card-head">
+        <h2 class="card-title">不动产</h2>
+        <span class="card-sum">¥428,500,000</span>
+      </div>
+      <ul class="items">
+        <li class="item">
+          <div>
+            <p class="item-name">云顶庄园</p>
+            <p class="item-meta">普罗旺斯 · 占地 12,000 m²</p>
+          </div>
+          <p class="item-val" data-value="210000000">0</p>
+        </li>
+        <li class="item">
+          <div>
+            <p class="item-name">镜湖别邸</p>
+            <p class="item-meta">京都 · 占地 3,200 m²</p>
+          </div>
+          <p class="item-val" data-value="86500000">0</p>
+        </li>
+        <li class="item">
+          <div>
+            <p class="item-name">曼哈顿顶层公寓</p>
+            <p class="item-meta">纽约 · 480 m²</p>
+          </div>
+          <p class="item-val" data-value="132000000">0</p>
+        </li>
+      </ul>
+    </article>
+
+    <!-- 交通工具 -->
+    <article class="card">
+      <div class="card-head">
+        <h2 class="card-title">交通工具</h2>
+        <span class="card-sum">¥604,000,000</span>
+      </div>
+      <ul class="items">
+        <li class="item">
+          <div>
+            <p class="item-name">湾流 G700</p>
+            <p class="item-meta">注册号 N-7712A · 2024</p>
+          </div>
+          <p class="item-val" data-value="480000000">0</p>
+        </li>
+        <li class="item">
+          <div>
+            <p class="item-name">阿兹慕 Grande 36M</p>
+            <p class="item-meta">36 米超级游艇 · 摩纳哥</p>
+          </div>
+          <p class="item-val" data-value="96000000">0</p>
+        </li>
+        <li class="item">
+          <div>
+            <p class="item-name">布加迪 Chiron</p>
+            <p class="item-meta">限量版 · 车库收藏</p>
+          </div>
+          <p class="item-val" data-value="28000000">0</p>
+        </li>
+      </ul>
+    </article>
+
+  </section>
+
+  <p class="foot">AURUM PRIVATE WEALTH · 仅供演示</p>
+</main>
+
+<script>
+(function () {
+  const loginEl = document.getElementById('login');
+  const dashEl  = document.getElementById('dash');
+  const form    = document.getElementById('loginForm');
+  const btn     = document.getElementById('loginBtn');
+
+  function formatNum(n) {
+    return Math.round(n).toLocaleString('en-US');
+  }
+
+  function animateValue(el, target, duration, delay) {
+    const start = performance.now() + delay;
+    function frame(now) {
+      const t = Math.min(Math.max((now - start) / duration, 0), 1);
+      const eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = formatNum(target * eased);
+      if (t < 1) requestAnimationFrame(frame);
+      else el.textContent = formatNum(target);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function runCount() {
+    document.querySelectorAll('[data-value]').forEach(function (el, i) {
+      animateValue(el, Number(el.dataset.value), 1500, i * 60);
+    });
+  }
+
+  function resetNumbers() {
+    document.querySelectorAll('[data-value]').forEach(function (el) {
+      el.textContent = '0';
+    });
+  }
+
+  /* 登录 */
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (form.dataset.busy) return;
+    form.dataset.busy = '1';
+
+    btn.textContent = '正在验证';
+    btn.style.opacity = '.55';
+
+    setTimeout(function () {
+      loginEl.classList.add('hidden');
+      document.body.classList.add('scroll');
+      window.scrollTo(0, 0);
+
+      // 重置卡片入场动画
+      dashEl.classList.remove('visible');
+      void dashEl.offsetWidth;
+      dashEl.classList.add('visible');
+
+      resetNumbers();
+      runCount();
+
+      btn.textContent = '进入';
+      btn.style.opacity = '';
+      delete form.dataset.busy;
+    }, 620);
+  });
+
+  /* 退出 */
+  document.getElementById('logout').addEventListener('click', function () {
+    dashEl.classList.remove('visible');
+    document.body.classList.remove('scroll');
+    loginEl.classList.remove('hidden');
+    resetNumbers();
+  });
+})();
+</script>
+</body>
+</html>
